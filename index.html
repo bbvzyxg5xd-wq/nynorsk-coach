@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nynorsk Coach</title>
+  <meta name="theme-color" content="#0ea5e9">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Flashcards • Quizzes • Verb Trainer for Nynorsk (A1→B1).">
+  <style>
+    html, body { height:100%; margin:0; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background:#0b1220; color:#eaeef7; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .card { background:#111827; border:1px solid #1f2937; border-radius:16px; padding:16px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .muted { color:#91a0b6; }
+    .btn { background:#0ea5e9; color:white; border:none; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:600; }
+    .btn.secondary { background:#374151; }
+    .btn.danger { background:#ef4444; }
+    .btn:disabled { opacity:0.6; cursor:not-allowed; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    input[type=text], input[type=file], textarea, select {
+      width:100%; padding:10px; border-radius:8px; border:1px solid #374151; background:#0f172a; color:#eaeef7;
+    }
+    label { font-size: 14px; color:#aab6ca; }
+    .grid { display:grid; gap:12px; }
+    @media(min-width:900px){ .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .badge { background:#0b7bb0; color:white; border-radius:999px; padding:4px 10px; font-size:12px; }
+    .tabs { display:flex; gap:8px; margin:8px 0 16px; flex-wrap:wrap; }
+    .tab { background:#1f2937; color:#eaeef7; padding:8px 12px; border-radius:999px; cursor:pointer; }
+    .tab.active { background:#0ea5e9; }
+    .footer { color:#93a3b8; font-size:12px; margin-top:12px; }
+    .kpi { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #1f2937; }
+    .pill { padding:6px 10px; background:#0b7bb0; border-radius:999px; font-size:12px; }
+    .center { text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <div>
+        <h1 style="margin:0;">Nynorsk Coach</h1>
+        <div class="muted">Flashcards • Quizzes • Verb Trainer (A1→B1)</div>
+      </div>
+      <div class="badge">PWA • Offline</div>
+    </div>
+
+    <div class="card" style="margin:12px 0;">
+      <div class="muted">Добавь свои слова и глаголы и начни тренироваться. Всё хранится на устройстве.</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="data">Data</div>
+      <div class="tab" data-tab="study">Study</div>
+      <div class="tab" data-tab="stats">Stats</div>
+    </div>
+
+    <div id="tab-data" class="tabpanel">
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Добавить слово / глагол</h3>
+          <div class="grid">
+            <div class="grid">
+              <label>Тип</label>
+              <select id="type">
+                <option value="word">Слово</option>
+                <option value="verb">Глагол</option>
+              </select>
+            </div>
+            <div class="grid">
+              <label>Nynorsk</label>
+              <input type="text" id="nn" placeholder="t.d. vakker / å skrive">
+            </div>
+            <div class="grid">
+              <label>Перевод (RU)</label>
+              <input type="text" id="ru" placeholder="красивый / писать">
+            </div>
+            <div class="grid">
+              <label>Тема (необяз.)</label>
+              <input type="text" id="topic" placeholder="hus, natur, jobb…">
+            </div>
+            <div class="grid">
+              <label>Заметки</label>
+              <input type="text" id="notes" placeholder="примеры, коллокации…">
+            </div>
+            <div id="verb-fields" class="grid" style="display:none;">
+              <div class="grid"><label>Infinitiv</label><input type="text" id="infinitiv" placeholder="å skrive"></div>
+              <div class="grid"><label>Presens</label><input type="text" id="presens" placeholder="skriv"></div>
+              <div class="grid"><label>Preteritum</label><input type="text" id="preteritum" placeholder="skreiv"></div>
+              <div class="grid"><label>Perf.part.</label><input type="text" id="perfektum" placeholder="skriv(e)t"></div>
+            </div>
+            <div class="row">
+              <button class="btn" id="addBtn">Добавить</button>
+              <button class="btn secondary" id="clearForm">Очистить</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Импорт / Экспорт</h3>
+          <div class="grid">
+            <div class="row">
+              <button class="btn" id="exportJSON">Экспорт JSON</button>
+              <button class="btn secondary" id="exportCSV">Экспорт CSV</button>
+            </div>
+            <div class="grid">
+              <label>Импорт JSON</label>
+              <input type="file" id="importJSON" accept="application/json">
+            </div>
+            <div class="grid">
+              <label>Импорт CSV</label>
+              <input type="file" id="importCSV" accept=".csv,text/csv">
+            </div>
+            <div class="row">
+              <button class="btn danger" id="clearAll">Стереть всё</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-study" class="tabpanel" style="display:none;">
+      <div class="card">
+        <div class="row" style="gap:12px;">
+          <div class="grid" style="min-width:200px;">
+            <label>Режим</label>
+            <select id="mode">
+              <option value="cards">Карточки (SRS)</option>
+              <option value="choice">Выбор</option>
+              <option value="typing">Ввод</option>
+              <option value="verbs">Спряжение</option>
+            </select>
+          </div>
+          <div class="grid" style="min-width:200px;">
+            <label>Фильтр</label>
+            <select id="filter">
+              <option value="due">К повторению</option>
+              <option value="all">Все</option>
+              <option value="words">Только слова</option>
+              <option value="verbs">Только глаголы</option>
+            </select>
+          </div>
+          <div class="pill" id="poolCount">0 элементов</div>
+        </div>
+      </div>
+
+      <div id="studyArea" style="margin-top:12px;"></div>
+    </div>
+
+    <div id="tab-stats" class="tabpanel" style="display:none;">
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Сводка</h3>
+          <div class="kpi"><span>Всего элементов</span><b id="k-total">0</b></div>
+          <div class="kpi"><span>К повторению сегодня</span><b id="k-due">0</b></div>
+          <div class="kpi"><span>Слова</span><b id="k-words">0</b></div>
+          <div class="kpi"><span>Глаголы</span><b id="k-verbs">0</b></div>
+        </div>
+        <div class="card">
+          <h3>Совет</h3>
+          <div class="muted">Держи сессии по ~20–25 минут, чередуй режимы: карточки → спряжение → ввод → карточки.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">By Alexa — локально, без рекламы. Добавь на Домой: <span class="muted">Поделиться → На экран Домой</span>.</div>
+  </div>
+
+  <script>
+    // --- Utilities & storage ---
+    const LS_KEY = "nynorsk-coach-data-v1";
+    const now = () => Date.now();
+    const days = n => n * 24 * 60 * 60 * 1000;
+    const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+    function getItems(){ try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } }
+    function setItems(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); refreshStats(); }
+
+    // SM-2 simplified
+    function srsUpdate(entry, grade){ // 0..3
+      let ef = entry.ef ?? 2.5;
+      let reps = entry.reps ?? 0;
+      let interval = entry.interval ?? 0;
+      if (grade === 0){ reps = 0; interval = 0; }
+      else {
+        if (reps === 0) interval = 1;
+        else if (reps === 1) interval = 3;
+        else interval = Math.round(interval * ef);
+        reps += 1;
+      }
+      const q = [1.3, 1.6, 2.2, 2.6][grade];
+      ef = Math.max(1.3, ef + (q - 2.5)*0.15);
+      return { ...entry, ef, reps, interval, due: now() + days(Math.max(1, interval)) };
+    }
+
+    // --- Tabs ---
+    const tabs = document.querySelectorAll('.tab');
+    tabs.forEach(t => t.addEventListener('click', ()=>{
+      tabs.forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      const name = t.dataset.tab;
+      document.querySelectorAll('.tabpanel').forEach(p => p.style.display = 'none');
+      document.getElementById('tab-'+name).style.display = 'block';
+      if (name==='study') renderStudy();
+      if (name==='stats') refreshStats();
+    }));
+
+    // --- Form logic ---
+    const typeSel = document.getElementById('type');
+    const verbFields = document.getElementById('verb-fields');
+    typeSel.addEventListener('change', ()=>{
+      verbFields.style.display = typeSel.value==='verb' ? 'grid' : 'none';
+    });
+
+    document.getElementById('addBtn').addEventListener('click', ()=>{
+      const nn = document.getElementById('nn').value.trim();
+      const ru = document.getElementById('ru').value.trim();
+      if(!nn || !ru) return;
+      const base = {
+        id: uid(), type: typeSel.value, nn, ru,
+        topic: document.getElementById('topic').value.trim() || undefined,
+        notes: document.getElementById('notes').value.trim() || undefined,
+        ef: 2.5, interval: 0, reps: 0, due: now()
+      };
+      if (typeSel.value==='verb'){
+        base.v = {
+          infinitiv: document.getElementById('infinitiv').value.trim() || undefined,
+          presens: document.getElementById('presens').value.trim() || undefined,
+          preteritum: document.getElementById('preteritum').value.trim() || undefined,
+          perfektum: document.getElementById('perfektum').value.trim() || undefined,
+        };
+      }
+      const items = [base, ...getItems()];
+      setItems(items);
+      ['nn','ru','topic','notes','infinitiv','presens','preteritum','perfektum'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+    });
+
+    document.getElementById('clearForm').addEventListener('click', ()=>{
+      ['nn','ru','topic','notes','infinitiv','presens','preteritum','perfektum'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+    });
+
+    // --- Export/Import ---
+    document.getElementById('exportJSON').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(getItems(), null, 2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nynorsk-data.json'; a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    document.getElementById('exportCSV').addEventListener('click', ()=>{
+      const items = getItems();
+      const header = ['type','nn','ru','topic','notes','infinitiv','presens','preteritum','perfektum'];
+      const lines = [header.join(',')];
+      items.forEach(x=>{
+        const q = s => /[",\n]/.test(s||'') ? '"'+(s||'').replace(/"/g,'""')+'"' : (s||'');
+        lines.push([x.type, q(x.nn), q(x.ru), q(x.topic), q(x.notes),
+          q(x.v?.infinitiv), q(x.v?.presens), q(x.v?.preteritum), q(x.v?.perfektum)].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'nynorsk-data.csv'; a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('importJSON').addEventListener('change', ev=>{
+      const file = ev.target.files?.[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const arr = JSON.parse(reader.result);
+          if(Array.isArray(arr)){
+            const sanitized = arr.map(x=>({ id: x.id||uid(), type: x.type==='verb'?'verb':'word',
+              nn: String(x.nn||'').trim(), ru: String(x.ru||'').trim(), topic: x.topic||undefined, notes: x.notes||undefined,
+              v: x.v || undefined, ef: Number(x.ef||2.5), interval: Number(x.interval||0), reps: Number(x.reps||0), due: Number(x.due||now()) })).filter(x=>x.nn&&x.ru);
+            setItems([...sanitized, ...getItems()]);
+            ev.target.value = '';
+          }
+        }catch{ alert('Не удалось прочитать JSON'); }
+      };
+      reader.readAsText(file);
+    });
+
+    function parseCSV(text){
+      const rows=[]; let i=0, field="", row=[], inQ=false;
+      while(i<text.length){ const ch=text[i];
+        if(inQ){ if(ch==='"'){ if(text[i+1]==='"'){ field+='"'; i++; } else inQ=false; } else field+=ch; }
+        else { if(ch==='"') inQ=true; else if(ch===','){ row.push(field); field=''; }
+          else if(ch==='\n' || ch==='\r'){ if(ch==='\r' && text[i+1]==='\n') i++; row.push(field); rows.push(row); row=[]; field=''; }
+          else field+=ch; }
+        i++; }
+      if(field.length>0 || row.length>0){ row.push(field); rows.push(row); }
+      return rows;
+    }
+
+    document.getElementById('importCSV').addEventListener('change', ev=>{
+      const file = ev.target.files?.[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const text = String(reader.result);
+          const rows = parseCSV(text);
+          const [head, ...data] = rows;
+          const idx = name => head.findIndex(h => h.toLowerCase()===name);
+          const t = idx('type'), nn = idx('nn'), ru = idx('ru'), topic = idx('topic'),
+                notes = idx('notes'), inf = idx('infinitiv'), pre = idx('presens'),
+                pret = idx('preteritum'), perf = idx('perfektum');
+          const imported = [];
+          for(const r of data){
+            const type = (r[t]||'word').toLowerCase()==='verb' ? 'verb':'word';
+            const N = (r[nn]||'').trim(), R = (r[ru]||'').trim(); if(!N||!R) continue;
+            const v = type==='verb' ? { infinitiv: (r[inf]||'').trim()||undefined, presens: (r[pre]||'').trim()||undefined, preteritum: (r[pret]||'').trim()||undefined, perfektum: (r[perf]||'').trim()||undefined } : undefined;
+            imported.push({ id: uid(), type, nn:N, ru:R, topic:(r[topic]||'').trim()||undefined, notes:(r[notes]||'').trim()||undefined, v, ef:2.5, interval:0, reps:0, due: now() });
+          }
+          setItems([...imported, ...getItems()]);
+          ev.target.value = '';
+        }catch{ alert('Не удалось прочитать CSV'); }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('clearAll').addEventListener('click', ()=>{
+      if(confirm('Удалить все элементы?')) setItems([]);
+    });
+
+    // --- Study ---
+    function filteredPool(items, filter){
+      let list = [...items];
+      if(filter==='due') list = list.filter(x => (x.due||0) <= now());
+      if(filter==='words') list = list.filter(x => x.type==='word');
+      if(filter==='verbs') list = list.filter(x => x.type==='verb');
+      return list.sort(()=>Math.random()-0.5);
+    }
+
+    function renderStudy(){
+      const studyArea = document.getElementById('studyArea');
+      const mode = document.getElementById('mode').value;
+      const filter = document.getElementById('filter').value;
+      const items = getItems();
+      const pool = filteredPool(items, filter);
+      document.getElementById('poolCount').textContent = pool.length + ' элементов';
+
+      studyArea.innerHTML = '';
+
+      if(!pool.length){
+        studyArea.innerHTML = '<div class="card center">Нет элементов для тренировки. Добавь слова во вкладке Data.</div>';
+        return;
+      }
+
+      if(mode==='cards') renderCards(pool, items);
+      if(mode==='choice') renderChoice(pool);
+      if(mode==='typing') renderTyping(pool);
+      if(mode==='verbs') renderVerbs(pool, items);
+    }
+
+    function renderCards(pool, items){
+      let idx = 0, show = false;
+      const wrap = document.createElement('div'); wrap.className = 'card center';
+      const q = document.createElement('div'); q.style.minHeight='120px'; q.style.fontSize='28px'; q.style.fontWeight='700'; q.style.margin='12px 0';
+      const meta = document.createElement('div'); meta.className='muted'; meta.style.minHeight='20px';
+      const btnShow = document.createElement('button'); btnShow.className='btn secondary'; btnShow.textContent='Показать';
+      const row = document.createElement('div'); row.className='row'; row.style.justifyContent='center'; row.style.marginTop='12px';
+      const b0 = mkBtn('Again','danger'), b1 = mkBtn('Hard','secondary'), b2 = mkBtn('Good'), b3 = mkBtn('Easy');
+      [b0,b1,b2,b3].forEach(b=>{ b.disabled=true; row.appendChild(b); });
+      wrap.append(q, meta, btnShow, row);
+      document.getElementById('studyArea').appendChild(wrap);
+
+      function update(){
+        const cur = pool[idx]; if(!cur){ q.textContent='Готово'; btnShow.disabled=true; [b0,b1,b2,b3].forEach(b=>b.disabled=true); return; }
+        q.textContent = show ? cur.ru : cur.nn;
+        meta.innerHTML = show && cur.type==='verb'
+          ? `<div style="font-size:14px">Inf: <b>${cur.v?.infinitiv||'—'}</b> · Pres: <b>${cur.v?.presens||'—'}</b> · Pret: <b>${cur.v?.preteritum||'—'}</b> · Perf: <b>${cur.v?.perfektum||'—'}</b></div>`
+          : '';
+        [b0,b1,b2,b3].forEach(b=>b.disabled = !show);
+      }
+      btnShow.onclick = ()=>{ show = !show; btnShow.textContent = show? 'Скрыть':'Показать'; update(); };
+      b0.onclick = ()=>grade(0);
+      b1.onclick = ()=>grade(1);
+      b2.onclick = ()=>grade(2);
+      b3.onclick = ()=>grade(3);
+      function grade(g){
+        const cur = pool[idx];
+        const updated = srsUpdate(cur, g);
+        const newItems = items.map(it => it.id===cur.id ? updated : it);
+        setItems(newItems);
+        idx++; show=false; btnShow.textContent='Показать'; update();
+        document.getElementById('poolCount').textContent = (pool.length-idx) + ' осталось';
+      }
+      update();
+    }
+
+    function mkBtn(text, cls){ const b=document.createElement('button'); b.className='btn ' + (cls||''); b.textContent=text; return b; }
+
+    function renderChoice(pool){
+      let idx = 0; let selected = null;
+      const wrap = document.createElement('div'); wrap.className='card';
+      const title = document.createElement('div'); title.innerHTML = '<h3>Выбери перевод</h3><div class="muted" id="qWord"></div>';
+      const opts = document.createElement('div'); opts.className='grid';
+      const footer = document.createElement('div'); footer.className='row'; footer.style.justifyContent='space-between'; footer.style.marginTop='8px';
+      const info = document.createElement('div'); const next = mkBtn('Дальше','secondary');
+      footer.append(info, next);
+      wrap.append(title, opts, footer); document.getElementById('studyArea').appendChild(wrap);
+
+      function makeOptions(){
+        const current = pool[idx]; if(!current) return;
+        document.getElementById('qWord').textContent = current.nn;
+        opts.innerHTML = '';
+        const others = pool.filter(x=>x.id!==current.id).map(x=>x.ru);
+        const set = new Set(); while(set.size<3 && others.length){ const pick = others[Math.floor(Math.random()*others.length)]; if(pick) set.add(pick); }
+        const arr = [current.ru, ...Array.from(set)].filter(Boolean);
+        arr.sort(()=>Math.random()-0.5);
+        arr.forEach(opt=>{
+          const b = mkBtn(opt, 'secondary'); b.style.textAlign='left';
+          b.onclick = ()=>{
+            if(selected) return;
+            selected = opt;
+            if(opt===current.ru){ b.className='btn'; info.textContent='Верно ✅'; }
+            else { b.className='btn danger'; info.textContent='Неверно ❌ ('+current.ru+')'; }
+          };
+          opts.appendChild(b);
+        });
+      }
+      next.onclick = ()=>{ idx++; selected=null; info.textContent=''; makeOptions(); };
+      makeOptions();
+    }
+
+    function renderTyping(pool){
+      let idx = 0; let checked = null;
+      const wrap = document.createElement('div'); wrap.className='card';
+      const title = document.createElement('div'); title.innerHTML = '<h3>Введи перевод</h3><div class="muted" id="tw"></div>';
+      const input = document.createElement('input'); input.type='text'; input.placeholder='Пиши по-русски';
+      const msg = document.createElement('div'); msg.className='muted';
+      const row = document.createElement('div'); row.className='row'; row.style.justifyContent='space-between';
+      const check = mkBtn('Проверить','secondary'); const next = mkBtn('Дальше');
+      row.append(check,next); wrap.append(title, input, msg, row); document.getElementById('studyArea').appendChild(wrap);
+
+      function norm(s){ return s.trim().toLowerCase().replace(/\s+/g,' '); }
+      function update(){ document.getElementById('tw').textContent = pool[idx]?.nn || ''; input.value=''; msg.textContent=''; checked=null; }
+      check.onclick = ()=>{ const ok = norm(input.value) && norm(input.value)===norm(pool[idx].ru); msg.textContent = ok? 'Верно!' : 'Неверно. Правильно: ' + pool[idx].ru; };
+      next.onclick = ()=>{ idx++; update(); };
+      update();
+    }
+
+    function renderVerbs(pool, items){
+      const verbs = pool.filter(x=>x.type==='verb');
+      if(!verbs.length){ document.getElementById('studyArea').innerHTML = '<div class="card">Добавь глаголы во вкладке Data.</div>'; return; }
+      let idx = 0; let checked = false;
+      const wrap = document.createElement('div'); wrap.className='card';
+      const head = document.createElement('div'); head.innerHTML = '<h3>Спряжение</h3><div class="muted" id="vh"></div>';
+      const grid = document.createElement('div'); grid.className='grid grid-2';
+      const iInf = field('Infinitiv'), iPres = field('Presens'), iPret = field('Preteritum'), iPerf = field('Perf.part.');
+      grid.append(iInf.wrap, iPres.wrap, iPret.wrap, iPerf.wrap);
+      const msg = document.createElement('div'); msg.className='muted'; msg.style.marginTop='8px';
+      const row = document.createElement('div'); row.className='row'; row.style.justifyContent='space-between'; row.style.marginTop='8px';
+      const check = mkBtn('Проверить','secondary'); const next = mkBtn('Дальше');
+      row.append(check,next);
+      wrap.append(head, grid, msg, row); document.getElementById('studyArea').appendChild(wrap);
+
+      function field(labelText){
+        const wrap = document.createElement('div'); wrap.className='grid';
+        const lab = document.createElement('label'); lab.textContent = labelText;
+        const input = document.createElement('input'); input.type='text';
+        wrap.append(lab, input); return { wrap, input };
+      }
+
+      function update(){
+        const cur = verbs[idx];
+        document.getElementById('vh').textContent = cur.nn + ' — ' + cur.ru;
+        [iInf.input,iPres.input,iPret.input,iPerf.input].forEach(el=>{ el.value=''; el.style.borderColor='#374151'; });
+        msg.textContent='';
+      }
+      function eq(a,b){ return (a||'').trim().toLowerCase() === (b||'').trim().toLowerCase(); }
+      check.onclick = ()=>{
+        const cur = verbs[idx];
+        const okInf = eq(iInf.input.value, cur.v?.infinitiv);
+        const okPres = eq(iPres.input.value, cur.v?.presens);
+        const okPret = eq(iPret.input.value, cur.v?.preteritum);
+        const okPerf = eq(iPerf.input.value, cur.v?.perfektum);
+        iInf.input.style.borderColor = okInf? '#10b981' : '#ef4444';
+        iPres.input.style.borderColor = okPres? '#10b981' : '#ef4444';
+        iPret.input.style.borderColor = okPret? '#10b981' : '#ef4444';
+        iPerf.input.style.borderColor = okPerf? '#10b981' : '#ef4444';
+        msg.textContent = 'Правильно: ' + (cur.v?.infinitiv||'—') + ', ' + (cur.v?.presens||'—') + ', ' + (cur.v?.preteritum||'—') + ', ' + (cur.v?.perfektum||'—');
+      };
+      next.onclick = ()=>{ idx = (idx+1) % verbs.length; update(); };
+      update();
+    }
+
+    // --- Stats ---
+    function refreshStats(){
+      const items = getItems();
+      const due = items.filter(x=> (x.due||0) <= now()).length;
+      const total = items.length;
+      const verbs = items.filter(x=>x.type==='verb').length;
+      const words = total - verbs;
+      const s = (id, val) => { const el=document.getElementById(id); if(el) el.textContent = String(val); };
+      s('k-total', total); s('k-due', due); s('k-words', words); s('k-verbs', verbs);
+    }
+    refreshStats();
+
+    // --- Service worker ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+  </script>
+  <script>
+    // Update pool when controls change
+    document.getElementById('mode').addEventListener('change', ()=>{ if(document.querySelector('.tab.active')?.dataset.tab==='study') renderStudy(); });
+    document.getElementById('filter').addEventListener('change', ()=>{ if(document.querySelector('.tab.active')?.dataset.tab==='study') renderStudy(); });
+  </script>
+</body>
+</html>
